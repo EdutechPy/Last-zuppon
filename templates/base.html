@@ -2,7 +2,8 @@
 <html lang="es-PY">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, minimum-scale=1.0, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
   
   {# Título y descripción SEO #}
   <title>{% block title %}ZupponPy · Descubrí ofertas cerca tuyo{% endblock %}</title>
@@ -107,6 +108,7 @@
     <img src="{{ url_for('static', filename='logo.jpg') }}" alt="ZupponPy" class="logo">
     Zuppon<span>Py</span>
   </a>
+  
   <form class="lugar" method="get" action="{{ url_for('index') }}">
     <span aria-hidden="true">📍</span>
     <select name="ciudad" aria-label="Tu ciudad" onchange="this.form.submit()">
@@ -116,6 +118,7 @@
       {% endfor %}
     </select>
   </form>
+  
   <a href="{{ url_for('mapa') }}" class="btn-mapa" title="Ver ofertas en el mapa">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
@@ -123,7 +126,9 @@
     </svg>
     <span>Mapa</span>
   </a>
-  <nav>
+  
+  <!-- Navegación principal para desktop -->
+  <nav class="nav-desktop">
     <a href="{{ url_for('eventos') }}">📅 Eventos</a>
     <a href="{{ url_for('profesionales') }}">🛠️ Profesionales</a>
     <a href="{{ url_for('mis_cupones') }}">📱 Mis cupones</a>
@@ -135,6 +140,59 @@
     {% endif %}
   </nav>
 </header>
+
+<!-- Barra de navegación inferior para móviles -->
+<nav class="bottom-nav" id="bottomNav">
+  <a href="{{ url_for('eventos') }}" class="bottom-nav-item">
+    <span class="bottom-nav-icon">📅</span>
+    <span class="bottom-nav-label">Eventos</span>
+  </a>
+  
+  <a href="{{ url_for('profesionales') }}" class="bottom-nav-item">
+    <span class="bottom-nav-icon">🛠️</span>
+    <span class="bottom-nav-label">Profesionales</span>
+  </a>
+  
+  <a href="{{ url_for('mis_cupones') }}" class="bottom-nav-item">
+    <span class="bottom-nav-icon">📱</span>
+    <span class="bottom-nav-label">Cupones</span>
+  </a>
+  
+  <button class="bottom-nav-item" id="bottomMenuToggle">
+    <span class="bottom-nav-icon">☰</span>
+    <span class="bottom-nav-label">Menú</span>
+  </button>
+</nav>
+
+<!-- Menú emergente desde abajo -->
+<div class="bottom-menu" id="bottomMenu">
+  <div class="bottom-menu-content">
+    <div class="bottom-menu-header">
+      <h3>Menú</h3>
+      <button class="bottom-menu-close" id="bottomMenuClose">✕</button>
+    </div>
+    <div class="bottom-menu-items">
+      <a href="{{ url_for('panel') }}" class="bottom-menu-item">
+        <span class="bottom-menu-icon">🔐</span>
+        <span>Admin</span>
+      </a>
+      {% if session.comercio_id %}
+        <a href="{{ url_for('salir') }}" class="bottom-menu-item">
+          <span class="bottom-menu-icon">👋</span>
+          <span>Salir</span>
+        </a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="bottom-menu-item">
+          <span class="bottom-menu-icon">🏪</span>
+          <span>Soy comercio</span>
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Overlay para cerrar menú -->
+<div class="menu-overlay" id="menuOverlay"></div>
 
 {% with mensajes = get_flashed_messages(with_categories=true) %}
   {% if mensajes %}
@@ -152,6 +210,49 @@
 </footer>
 
 <script>
+// Menú inferior para móviles
+(function() {
+  const bottomMenuToggle = document.getElementById('bottomMenuToggle');
+  const bottomMenu = document.getElementById('bottomMenu');
+  const bottomMenuClose = document.getElementById('bottomMenuClose');
+  const menuOverlay = document.getElementById('menuOverlay');
+  
+  if (bottomMenuToggle && bottomMenu) {
+    // Abrir menú
+    bottomMenuToggle.addEventListener('click', function(e) {
+      e.preventDefault();
+      bottomMenu.classList.add('active');
+      menuOverlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    });
+    
+    // Cerrar menú con botón X
+    if (bottomMenuClose) {
+      bottomMenuClose.addEventListener('click', function() {
+        bottomMenu.classList.remove('active');
+        menuOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+      });
+    }
+    
+    // Cerrar al hacer click en el overlay
+    menuOverlay.addEventListener('click', function() {
+      bottomMenu.classList.remove('active');
+      menuOverlay.classList.remove('active');
+      document.body.style.overflow = '';
+    });
+    
+    // Cerrar al hacer click en un enlace del menú
+    bottomMenu.querySelectorAll('.bottom-menu-item').forEach(link => {
+      link.addEventListener('click', function() {
+        bottomMenu.classList.remove('active');
+        menuOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+      });
+    });
+  }
+})();
+
 // Reproducir sonido cuando hay mensaje de éxito en el canje
 document.addEventListener('DOMContentLoaded', function() {
   const flashExito = document.querySelector('.flash.exito');

@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% block title %}📊 Mis Estadísticas · ZupponPy{% endblock %}
+{% block content %}
+
+<section class="panel-container">
+  <div class="panel-header">
+    <h1>📊 Estadísticas de {{ comercio.nombre }}</h1>
+    <a href="{{ url_for('panel') }}" class="boton sec">← Volver al panel</a>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">👁️</div>
+      <div class="stat-content">
+        <h3>{{ totales.visitantes_unicos }}</h3>
+        <p>Visitantes únicos</p>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon">📈</div>
+      <div class="stat-content">
+        <h3>{{ totales.total_vistas }}</h3>
+        <p>Vistas totales</p>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon">🎫</div>
+      <div class="stat-content">
+        <h3>{{ totales.total_cupones }}</h3>
+        <p>Cupones reclamados</p>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-content">
+        <h3>{{ "%.1f"|format(tasa_conversion) }}%</h3>
+        <p>Tasa de conversión</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="insight-box">
+    <h3>💡 Insights</h3>
+    <p>
+      {% if tasa_conversion > 10 %}
+        ¡Excelente! Tu tasa de conversión de <strong>{{ "%.1f"|format(tasa_conversion) }}%</strong> está muy bien. 
+        Tus ofertas generan interés y acción.
+      {% elif tasa_conversion > 5 %}
+        Tu tasa de conversión de <strong>{{ "%.1f"|format(tasa_conversion) }}%</strong> es buena. 
+        Considerá hacer tus ofertas más atractivas para mejorarla.
+      {% else %}
+        Tu tasa de conversión es de <strong>{{ "%.1f"|format(tasa_conversion) }}%</strong>. 
+        Probá con ofertas más atractivas o aumentá el descuento para captar más clientes.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h2>📅 Tendencia de Vistas (últimos 30 días)</h2>
+      <canvas id="vistasChart"></canvas>
+    </div>
+    
+    <div class="chart-box">
+      <h2>🎫 Cupones Reclamados</h2>
+      <canvas id="cuponesChart"></canvas>
+    </div>
+  </div>
+
+  <div class="charts-row-single">
+    <div class="chart-box">
+      <h2>🔥 Rendimiento por Oferta</h2>
+      <canvas id="ofertasChart"></canvas>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-box">
+      <h2>📍 Ciudades de Tus Visitantes</h2>
+      <canvas id="ciudadesChart"></canvas>
+    </div>
+    
+    <div class="chart-box chart-box-table">
+      <h2>📊 Resumen de Conversión</h2>
+      <table class="mini-stats-table">
+        {% for o in ofertas_populares[:5] %}
+        <tr>
+          <td><strong>{{ o.titulo[:25] }}...</strong></td>
+          <td>{{ o.vistas }} vistas</td>
+          <td class="conversion-cell">
+            <span class="conversion-badge {{ 'good' if (o.cupones / o.vistas * 100) > 10 else 'normal' if o.vistas > 0 }}">
+              {{ "%.0f"|format((o.cupones / o.vistas * 100) if o.vistas > 0 else 0) }}%
+            </span>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3">Creá ofertas para ver datos</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="tips-section">
+    <h3>💡 Tips para mejorar tus estadísticas</h3>
+    <ul>
+      <li>📸 <strong>Usá fotos atractivas:</strong> Las ofertas con fotos reciben 3x más vistas</li>
+      <li>💰 <strong>Descuentos claros:</strong> Entre 20% y 40% son los más efectivos</li>
+      <li>⏰ <strong>Creá urgencia:</strong> Ofertas que terminan pronto generan más conversiones</li>
+      <li>📅 <strong>Publicá regularmente:</strong> Mantené tu negocio activo con ofertas nuevas</li>
+      <li>📍 <strong>Agregá ubicación:</strong> Negocios con coordenadas aparecen en el mapa</li>
+    </ul>
+  </div>
+
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const colors = {
+  primary: '#667eea',
+  success: '#55d6a0',
+  warning: '#f39c12',
+  danger: '#ef4444'
+};
+
+// Gráfico de vistas por día
+const vistasData = {
+  labels: [{% for v in vistas_por_dia|reverse %}{{ v.fecha|tojson }},{% endfor %}],
+  datasets: [{
+    label: 'Vistas',
+    data: [{% for v in vistas_por_dia|reverse %}{{ v.vistas }},{% endfor %}],
+    borderColor: colors.primary,
+    backgroundColor: colors.primary + '20',
+    borderWidth: 3,
+    fill: true,
+    tension: 0.4
+  }]
+};
+
+new Chart(document.getElementById('vistasChart'), {
+  type: 'line',
+  data: vistasData,
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        titleColor: '#172333',
+        bodyColor: '#64748b',
+        borderColor: '#e8edf2',
+        borderWidth: 1,
+        padding: 12
+      }
+    },
+    scales: {
+      y: { beginAtZero: true, ticks: { precision: 0 } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Gráfico de cupones por día
+const cuponesData = {
+  labels: [{% for c in cupones_por_dia|reverse %}{{ c.fecha|tojson }},{% endfor %}],
+  datasets: [{
+    label: 'Cupones',
+    data: [{% for c in cupones_por_dia|reverse %}{{ c.cupones }},{% endfor %}],
+    borderColor: colors.success,
+    backgroundColor: colors.success + '20',
+    borderWidth: 3,
+    fill: true,
+    tension: 0.4
+  }]
+};
+
+new Chart(document.getElementById('cuponesChart'), {
+  type: 'line',
+  data: cuponesData,
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#fff',
+        titleColor: '#172333',
+        bodyColor: '#64748b',
+        borderColor: '#e8edf2',
+        borderWidth: 1,
+        padding: 12
+      }
+    },
+    scales: {
+      y: { beginAtZero: true, ticks: { precision: 0 } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Gráfico de ofertas (barras agrupadas)
+const ofertasData = {
+  labels: [{% for o in ofertas_populares[:10] %}{{ o.titulo[:20]|tojson }},{% endfor %}],
+  datasets: [
+    {
+      label: 'Vistas',
+      data: [{% for o in ofertas_populares[:10] %}{{ o.vistas }},{% endfor %}],
+      backgroundColor: colors.primary,
+      borderRadius: 6
+    },
+    {
+      label: 'Cupones',
+      data: [{% for o in ofertas_populares[:10] %}{{ o.cupones }},{% endfor %}],
+      backgroundColor: colors.success,
+      borderRadius: 6
+    }
+  ]
+};
+
+new Chart(document.getElementById('ofertasChart'), {
+  type: 'bar',
+  data: ofertasData,
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { position: 'top', labels: { padding: 15 } }
+    },
+    scales: {
+      y: { beginAtZero: true, ticks: { precision: 0 } }
+    }
+  }
+});
+
+// Gráfico de ciudades (donut)
+const ciudadesData = {
+  labels: [{% for c in ciudades_visitas %}{{ c.ciudad|tojson }},{% endfor %}],
+  datasets: [{
+    data: [{% for c in ciudades_visitas %}{{ c.visitas }},{% endfor %}],
+    backgroundColor: [colors.primary, colors.success, colors.warning, colors.danger, '#5dade2', '#af7ac5']
+  }]
+};
+
+new Chart(document.getElementById('ciudadesChart'), {
+  type: 'doughnut',
+  data: ciudadesData,
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 12 } }
+    }
+  }
+});
+</script>
+
+<style>
+.panel-container{
+  max-width:1400px;
+  margin:0 auto;
+  padding:2rem 1.5rem;
+}
+.panel-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:2rem;
+  flex-wrap:wrap;
+  gap:1rem;
+}
+.panel-header h1{
+  font-size:2.2rem;
+  margin:0;
+}
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
+  gap:1.5rem;
+  margin-bottom:3rem;
+}
+.stat-card{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:1.5rem;
+  display:flex;
+  align-items:center;
+  gap:1rem;
+  transition:all .2s;
+}
+.stat-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 12px 32px rgba(0,0,0,.1);
+}
+.stat-icon{
+  font-size:3rem;
+  line-height:1;
+}
+.stat-content h3{
+  font-size:2.5rem;
+  margin:0;
+  color:var(--navy);
+  font-weight:800;
+}
+.stat-content p{
+  margin:0;
+  color:var(--muted);
+  font-size:.95rem;
+}
+.insight-box{
+  background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color:#fff;
+  border-radius:16px;
+  padding:2rem;
+  margin-bottom:3rem;
+  box-shadow:0 8px 24px rgba(102, 126, 234, .3);
+}
+.insight-box h3{
+  margin:0 0 1rem;
+  font-size:1.5rem;
+}
+.insight-box p{
+  margin:0;
+  line-height:1.6;
+  font-size:1.05rem;
+}
+
+/* Gráficos */
+.charts-row{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(500px, 1fr));
+  gap:2rem;
+  margin-bottom:2rem;
+}
+.charts-row-single{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:2rem;
+  margin-bottom:2rem;
+}
+.chart-box{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:2rem;
+  box-shadow:0 2px 8px rgba(0,0,0,.05);
+}
+.chart-box h2{
+  margin:0 0 1.5rem;
+  font-size:1.3rem;
+  color:var(--navy);
+}
+.chart-box canvas{
+  max-height:300px;
+}
+.chart-box-table{
+  display:flex;
+  flex-direction:column;
+}
+.mini-stats-table{
+  width:100%;
+  border-collapse:collapse;
+}
+.mini-stats-table tr{
+  border-bottom:1px solid var(--border);
+}
+.mini-stats-table td{
+  padding:.75rem .5rem;
+  font-size:.9rem;
+}
+.conversion-cell{
+  text-align:right;
+}
+.conversion-badge{
+  display:inline-block;
+  padding:.25rem .75rem;
+  border-radius:20px;
+  font-weight:700;
+  font-size:.85rem;
+  background:var(--background);
+  color:var(--muted);
+}
+.conversion-badge.good{
+  background:#d1fae5;
+  color:#059669;
+}
+.conversion-badge.normal{
+  background:#fef3c7;
+  color:#d97706;
+}
+.stats-section{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:2rem;
+  margin-bottom:2rem;
+}
+.stats-section h2{
+  margin:0 0 1.5rem;
+  font-size:1.5rem;
+  color:var(--navy);
+}
+.chart-container{
+  overflow-x:auto;
+}
+.stats-table{
+  width:100%;
+  border-collapse:collapse;
+}
+.stats-table thead{
+  background:var(--background);
+}
+.stats-table th{
+  padding:1rem;
+  text-align:left;
+  font-weight:700;
+  color:var(--tinta);
+  border-bottom:2px solid var(--border);
+}
+.stats-table td{
+  padding:1rem;
+  border-bottom:1px solid var(--border);
+}
+.stats-table tbody tr:hover{
+  background:var(--background);
+}
+.stats-table a{
+  color:var(--navy);
+  text-decoration:none;
+  font-weight:600;
+}
+.stats-table a:hover{
+  text-decoration:underline;
+}
+.tips-section{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:2rem;
+}
+.tips-section h3{
+  margin:0 0 1.5rem;
+  font-size:1.5rem;
+  color:var(--navy);
+}
+.tips-section ul{
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+.tips-section li{
+  padding:1rem;
+  margin-bottom:.5rem;
+  background:var(--background);
+  border-radius:12px;
+  line-height:1.6;
+}
+
+/* Responsive */
+@media (max-width: 768px){
+  .charts-row{
+    grid-template-columns:1fr;
+  }
+  .chart-box canvas{
+    max-height:250px;
+  }
+  .stat-icon{
+    font-size:2.5rem;
+  }
+  .stat-content h3{
+    font-size:2rem;
+  }
+}
+</style>
+
+{% endblock %}

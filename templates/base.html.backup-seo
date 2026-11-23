@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es-PY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ZupponPy · Descubrí ofertas cerca tuyo{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  {% block meta %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=1010">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('index') }}">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="ZupponPy" class="logo">
+    Zuppon<span>Py</span>
+  </a>
+  <form class="lugar" method="get" action="{{ url_for('index') }}">
+    <span aria-hidden="true">📍</span>
+    <select name="ciudad" aria-label="Tu ciudad" onchange="this.form.submit()">
+      <option value="">Todo Paraguay</option>
+      {% for c in CIUDADES %}
+        <option value="{{ c }}" {{ 'selected' if c == ciudad_actual }}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <nav>
+    <a href="{{ url_for('mis_cupones') }}">📱 Mis cupones</a>
+    <a href="{{ url_for('panel') }}">Admin</a>
+    {% if session.comercio_id %}
+      <a href="{{ url_for('salir') }}">Salir</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Soy comercio</a>
+    {% endif %}
+  </nav>
+</header>
+
+{% with mensajes = get_flashed_messages(with_categories=true) %}
+  {% if mensajes %}
+  <div class="flashes">
+    {% for cat, msg in mensajes %}<p class="flash {{ cat }}">{{ msg }}</p>{% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="foot">
+  <p>ZupponPy · Reclamá tu cupón, mostralo en el local y ahorrá.</p>
+  <p><a href="{{ url_for('registro') }}">¿Tenés un comercio? Publicá tus ofertas gratis</a></p>
+</footer>
+
+<script>
+// Reproducir sonido cuando hay mensaje de éxito en el canje
+document.addEventListener('DOMContentLoaded', function() {
+  const flashExito = document.querySelector('.flash.exito');
+  if (flashExito) {
+    // Crear contexto de audio
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    
+    // Función para crear un tono de éxito agradable
+    function playSuccessSound() {
+      const now = audioContext.currentTime;
+      
+      // Primer tono (más alto)
+      const osc1 = audioContext.createOscillator();
+      const gain1 = audioContext.createGain();
+      osc1.connect(gain1);
+      gain1.connect(audioContext.destination);
+      osc1.frequency.value = 800;
+      gain1.gain.setValueAtTime(0.3, now);
+      gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+      osc1.start(now);
+      osc1.stop(now + 0.15);
+      
+      // Segundo tono (más bajo, confirmación)
+      const osc2 = audioContext.createOscillator();
+      const gain2 = audioContext.createGain();
+      osc2.connect(gain2);
+      gain2.connect(audioContext.destination);
+      osc2.frequency.value = 600;
+      gain2.gain.setValueAtTime(0.3, now + 0.1);
+      gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc2.start(now + 0.1);
+      osc2.stop(now + 0.3);
+    }
+    
+    playSuccessSound();
+    
+    // Hacer vibrar el dispositivo si está disponible (móvil)
+    if (navigator.vibrate) {
+      navigator.vibrate([100, 50, 100]);
+    }
+  }
+});
+</script>
+</body>
+</html>
