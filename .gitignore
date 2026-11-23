@@ -6,3 +6,4 @@ ofertas.db
 *.db
 .env
 *.log
+ofertas.db-*
