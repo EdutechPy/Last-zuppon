@@ -66,6 +66,18 @@
     </div>
   </div>
 
+  <div class="charts-row">
+    <div class="chart-box">
+      <h2>🌍 Países de Origen</h2>
+      <canvas id="paisesChart"></canvas>
+    </div>
+    
+    <div class="chart-box">
+      <h2>📌 Regiones/Estados</h2>
+      <canvas id="regionesChart"></canvas>
+    </div>
+  </div>
+
   <div class="stats-section">
     <h2>🏆 Negocios Más Activos</h2>
     <div class="chart-container">
@@ -110,140 +122,302 @@ const colors = {
   info: '#5dade2'
 };
 
-// Gráfico de visitas por día
-const visitasData = {
-  labels: [{% for v in visitas_por_dia|reverse %}{{ v.fecha|tojson }},{% endfor %}],
-  datasets: [{
-    label: 'Visitas únicas',
-    data: [{% for v in visitas_por_dia|reverse %}{{ v.visitas }},{% endfor %}],
-    borderColor: colors.primary,
-    backgroundColor: colors.primary + '20',
-    borderWidth: 3,
-    fill: true,
-    tension: 0.4
-  }]
-};
+// Verificar que Chart.js esté cargado
+if (typeof Chart === 'undefined') {
+  console.error('Chart.js no se pudo cargar');
+} else {
+  console.log('Chart.js cargado correctamente');
+}
 
-new Chart(document.getElementById('visitasChart'), {
-  type: 'line',
-  data: visitasData,
-  options: {
-    responsive: true,
-    maintainAspectRatio: true,
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        backgroundColor: '#fff',
-        titleColor: '#172333',
-        bodyColor: '#64748b',
-        borderColor: '#e8edf2',
-        borderWidth: 1,
-        padding: 12,
-        displayColors: false
+// Gráfico de visitas por día
+try {
+  const visitasLabels = [{% for v in visitas_por_dia|reverse %}'{{ v.fecha }}'{% if not loop.last %},{% endif %}{% endfor %}];
+  const visitasValues = [{% for v in visitas_por_dia|reverse %}{{ v.visitas }}{% if not loop.last %},{% endif %}{% endfor %}];
+  
+  console.log('Visitas - Labels:', visitasLabels.length, 'Values:', visitasValues.length);
+  
+  if (visitasLabels.length === 0 || visitasValues.length === 0) {
+    document.getElementById('visitasChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#94a3b8;">📊 Sin datos de visitas en los últimos 30 días</p>';
+  } else {
+    const visitasData = {
+      labels: visitasLabels,
+      datasets: [{
+        label: 'Visitas únicas',
+        data: visitasValues,
+        borderColor: colors.primary,
+        backgroundColor: colors.primary + '20',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4
+      }]
+    };
+
+    new Chart(document.getElementById('visitasChart'), {
+      type: 'line',
+      data: visitasData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#fff',
+            titleColor: '#172333',
+            bodyColor: '#64748b',
+            borderColor: '#e8edf2',
+            borderWidth: 1,
+            padding: 12,
+            displayColors: false
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 },
+            grid: { color: '#e8edf2' }
+          },
+          x: {
+            grid: { display: false }
+          }
+        }
       }
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        ticks: { precision: 0 },
-        grid: { color: '#e8edf2' }
-      },
-      x: {
-        grid: { display: false }
-      }
-    }
+    });
   }
-});
+} catch(error) {
+  console.error('Error al crear gráfico de visitas:', error);
+  document.getElementById('visitasChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#ef4444;">❌ Error al cargar gráfico</p>';
+}
 
 // Gráfico de tipos de visitas (Donut)
-const tiposData = {
-  labels: [{% for v in visitas_por_tipo %}{{ v.tipo|tojson }},{% endfor %}],
-  datasets: [{
-    data: [{% for v in visitas_por_tipo %}{{ v.visitas }},{% endfor %}],
-    backgroundColor: [
-      colors.primary,
-      colors.success,
-      colors.warning,
-      colors.info,
-      colors.danger,
-      colors.secondary
-    ]
-  }]
-};
+try {
+  const tiposLabels = [{% for v in visitas_por_tipo %}'{{ v.tipo }}'{% if not loop.last %},{% endif %}{% endfor %}];
+  const tiposValues = [{% for v in visitas_por_tipo %}{{ v.visitas }}{% if not loop.last %},{% endif %}{% endfor %}];
+  
+  console.log('Tipos - Labels:', tiposLabels.length, 'Values:', tiposValues.length);
+  
+  if (tiposLabels.length === 0 || tiposValues.length === 0) {
+    document.getElementById('tiposChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#94a3b8;">📊 Sin datos de tipos de visitas</p>';
+  } else {
+    const tiposData = {
+      labels: tiposLabels,
+      datasets: [{
+        data: tiposValues,
+        backgroundColor: [
+          colors.primary,
+          colors.success,
+          colors.warning,
+          colors.info,
+          colors.danger,
+          colors.secondary
+        ]
+      }]
+    };
 
-new Chart(document.getElementById('tiposChart'), {
-  type: 'doughnut',
-  data: tiposData,
-  options: {
-    responsive: true,
-    maintainAspectRatio: true,
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: { padding: 15, font: { size: 12 } }
+    new Chart(document.getElementById('tiposChart'), {
+      type: 'doughnut',
+      data: tiposData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { padding: 15, font: { size: 12 } }
+          }
+        }
       }
-    }
+    });
   }
-});
+} catch(error) {
+  console.error('Error al crear gráfico de tipos:', error);
+  document.getElementById('tiposChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#ef4444;">❌ Error al cargar gráfico</p>';
+}
 
 // Gráfico de ciudades (Barras horizontales)
-const ciudadesData = {
-  labels: [{% for c in ciudades_activas[:10] %}{{ c.ciudad|tojson }},{% endfor %}],
-  datasets: [{
-    label: 'Visitas',
-    data: [{% for c in ciudades_activas[:10] %}{{ c.visitas }},{% endfor %}],
-    backgroundColor: colors.success,
-    borderRadius: 8
-  }]
-};
+try {
+  const ciudadesLabels = [{% for c in ciudades_activas[:10] %}'{{ c.ciudad }}'{% if not loop.last %},{% endif %}{% endfor %}];
+  const ciudadesValues = [{% for c in ciudades_activas[:10] %}{{ c.visitas }}{% if not loop.last %},{% endif %}{% endfor %}];
+  
+  console.log('Ciudades - Labels:', ciudadesLabels.length, 'Values:', ciudadesValues.length);
+  
+  if (ciudadesLabels.length === 0 || ciudadesValues.length === 0) {
+    document.getElementById('ciudadesChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#94a3b8;">📊 Sin datos de ciudades</p>';
+  } else {
+    const ciudadesData = {
+      labels: ciudadesLabels,
+      datasets: [{
+        label: 'Visitas',
+        data: ciudadesValues,
+        backgroundColor: colors.success,
+        borderRadius: 8
+      }]
+    };
 
-new Chart(document.getElementById('ciudadesChart'), {
-  type: 'bar',
-  data: ciudadesData,
-  options: {
-    indexAxis: 'y',
-    responsive: true,
-    maintainAspectRatio: true,
-    plugins: {
-      legend: { display: false }
-    },
-    scales: {
-      x: {
-        beginAtZero: true,
-        ticks: { precision: 0 }
+    new Chart(document.getElementById('ciudadesChart'), {
+      type: 'bar',
+      data: ciudadesData,
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
       }
-    }
+    });
   }
-});
+} catch(error) {
+  console.error('Error al crear gráfico de ciudades:', error);
+  document.getElementById('ciudadesChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#ef4444;">❌ Error al cargar gráfico</p>';
+}
 
 // Gráfico de ofertas más vistas
-const ofertasData = {
-  labels: [{% for o in ofertas_mas_vistas[:10] %}{{ o.titulo[:30]|tojson }},{% endfor %}],
-  datasets: [{
-    label: 'Vistas',
-    data: [{% for o in ofertas_mas_vistas[:10] %}{{ o.vistas }},{% endfor %}],
-    backgroundColor: colors.warning,
-    borderRadius: 8
-  }]
-};
+try {
+  const ofertasLabels = [{% for o in ofertas_mas_vistas[:10] %}'{{ o.titulo[:30] }}'{% if not loop.last %},{% endif %}{% endfor %}];
+  const ofertasValues = [{% for o in ofertas_mas_vistas[:10] %}{{ o.vistas }}{% if not loop.last %},{% endif %}{% endfor %}];
+  
+  console.log('Ofertas - Labels:', ofertasLabels.length, 'Values:', ofertasValues.length);
+  
+  if (ofertasLabels.length === 0 || ofertasValues.length === 0) {
+    document.getElementById('ofertasChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#94a3b8;">📊 Sin datos de ofertas</p>';
+  } else {
+    const ofertasData = {
+      labels: ofertasLabels,
+      datasets: [{
+        label: 'Vistas',
+        data: ofertasValues,
+        backgroundColor: colors.warning,
+        borderRadius: 8
+      }]
+    };
 
-new Chart(document.getElementById('ofertasChart'), {
-  type: 'bar',
-  data: ofertasData,
-  options: {
-    responsive: true,
-    maintainAspectRatio: true,
-    plugins: {
-      legend: { display: false }
-    },
-    scales: {
-      y: {
-        beginAtZero: true,
-        ticks: { precision: 0 }
+    new Chart(document.getElementById('ofertasChart'), {
+      type: 'bar',
+      data: ofertasData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
       }
-    }
+    });
   }
-});
+} catch(error) {
+  console.error('Error al crear gráfico de ofertas:', error);
+  document.getElementById('ofertasChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#ef4444;">❌ Error al cargar gráfico</p>';
+}
+
+console.log('✅ Todos los gráficos procesados');
+
+// Gráfico de países
+try {
+  const paisesLabels = [{% for p in paises_visitas %}{% if p.pais_codigo %}'{{ p.pais_codigo }} - {{ p.pais }}'{% else %}'{{ p.pais or "Desconocido" }}'{% endif %}{% if not loop.last %},{% endif %}{% endfor %}];
+  const paisesValues = [{% for p in paises_visitas %}{{ p.visitas }}{% if not loop.last %},{% endif %}{% endfor %}];
+  
+  console.log('Países - Labels:', paisesLabels.length, 'Values:', paisesValues.length);
+  
+  if (paisesLabels.length === 0 || paisesValues.length === 0) {
+    document.getElementById('paisesChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#94a3b8;">🌍 Sin datos de países</p>';
+  } else {
+    const paisesData = {
+      labels: paisesLabels,
+      datasets: [{
+        label: 'Visitas',
+        data: paisesValues,
+        backgroundColor: [
+          colors.primary,
+          colors.success,
+          colors.warning,
+          colors.info,
+          colors.danger,
+          colors.secondary,
+          '#8b5cf6',
+          '#ec4899',
+          '#14b8a6',
+          '#f97316'
+        ],
+        borderRadius: 8
+      }]
+    };
+
+    new Chart(document.getElementById('paisesChart'), {
+      type: 'doughnut',
+      data: paisesData,
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: { padding: 10, font: { size: 11 } }
+          }
+        }
+      }
+    });
+  }
+} catch(error) {
+  console.error('Error al crear gráfico de países:', error);
+  document.getElementById('paisesChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#ef4444;">❌ Error al cargar gráfico</p>';
+}
+
+// Gráfico de regiones
+try {
+  const regionesLabels = [{% for r in regiones_visitas %}'{{ r.region }}, {{ r.pais }}'{% if not loop.last %},{% endif %}{% endfor %}];
+  const regionesValues = [{% for r in regiones_visitas %}{{ r.visitas }}{% if not loop.last %},{% endif %}{% endfor %}];
+  
+  console.log('Regiones - Labels:', regionesLabels.length, 'Values:', regionesValues.length);
+  
+  if (regionesLabels.length === 0 || regionesValues.length === 0) {
+    document.getElementById('regionesChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#94a3b8;">📌 Sin datos de regiones</p>';
+  } else {
+    const regionesData = {
+      labels: regionesLabels,
+      datasets: [{
+        label: 'Visitas',
+        data: regionesValues,
+        backgroundColor: colors.info,
+        borderRadius: 8
+      }]
+    };
+
+    new Chart(document.getElementById('regionesChart'), {
+      type: 'bar',
+      data: regionesData,
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  }
+} catch(error) {
+  console.error('Error al crear gráfico de regiones:', error);
+  document.getElementById('regionesChart').parentElement.innerHTML = '<p style="text-align:center;padding:2rem;color:#ef4444;">❌ Error al cargar gráfico</p>';
+}
+
+console.log('✅ Gráficos de geolocalización procesados');
 </script>
 
 <style>
