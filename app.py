@@ -461,8 +461,46 @@ def obtener_session_id():
     return session_id
 
 
+def obtener_ubicacion_ip(ip):
+    """Obtiene la ubicación geográfica desde la IP usando ipapi.co (gratuito)."""
+    try:
+        # Si es IP local, retornar None
+        if not ip or ip.startswith('127.') or ip.startswith('192.168.') or ip == 'localhost':
+            return None
+        
+        # Limpiar la IP (puede venir con múltiples IPs separadas por coma)
+        ip = ip.split(',')[0].strip()
+        
+        # Usar ipapi.co (1000 requests/día gratis)
+        import urllib.request
+        import json
+        
+        url = f'https://ipapi.co/{ip}/json/'
+        req = urllib.request.Request(url)
+        req.add_header('User-Agent', 'Mozilla/5.0')
+        
+        with urllib.request.urlopen(req, timeout=2) as response:
+            data = json.loads(response.read().decode())
+            
+            # Extraer datos relevantes
+            ubicacion = {
+                'ciudad': data.get('city'),
+                'region': data.get('region'),
+                'pais': data.get('country_name'),
+                'pais_codigo': data.get('country_code'),
+                'latitud': data.get('latitude'),
+                'longitud': data.get('longitude'),
+                'timezone': data.get('timezone')
+            }
+            
+            return ubicacion
+    except Exception as e:
+        print(f"Error obteniendo ubicación de IP {ip}: {e}")
+        return None
+
+
 def registrar_visita(tipo, recurso_id=None, ciudad=None):
-    """Registra una visita al sitio con deduplicación por sesión."""
+    """Registra una visita al sitio con deduplicación por sesión y geolocalización."""
     try:
         db = get_db()
         session_id = obtener_session_id()
@@ -481,10 +519,28 @@ def registrar_visita(tipo, recurso_id=None, ciudad=None):
             ip = request.headers.get('X-Forwarded-For', request.remote_addr)
             referrer = request.headers.get('Referer', '')[:200]
             
+            # Obtener ubicación por IP si no hay ciudad especificada
+            ubicacion = None
+            region = None
+            pais = None
+            pais_codigo = None
+            latitud = None
+            longitud = None
+            
+            if not ciudad:
+                ubicacion = obtener_ubicacion_ip(ip)
+                if ubicacion:
+                    ciudad = ubicacion.get('ciudad')
+                    region = ubicacion.get('region')
+                    pais = ubicacion.get('pais')
+                    pais_codigo = ubicacion.get('pais_codigo')
+                    latitud = ubicacion.get('latitud')
+                    longitud = ubicacion.get('longitud')
+            
             db.execute("""
-                INSERT INTO visitas (session_id, tipo, recurso_id, ciudad, user_agent, ip, referrer, fecha)
-                VALUES (?,?,?,?,?,?,?,?)
-            """, (session_id, tipo, recurso_id, ciudad, user_agent, ip, referrer, fecha_hoy))
+                INSERT INTO visitas (session_id, tipo, recurso_id, ciudad, user_agent, ip, referrer, fecha, region, pais, pais_codigo, latitud, longitud)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+            """, (session_id, tipo, recurso_id, ciudad, user_agent, ip, referrer, fecha_hoy, region, pais, pais_codigo, latitud, longitud))
             db.commit()
         
         return session_id
@@ -577,6 +633,19 @@ def init_db():
             db.execute("CREATE UNIQUE INDEX idx_comercios_slug ON comercios(slug)")
         except:
             pass  # Si ya existe o hay duplicados, ignorar
+    
+    # Migración: agregar campos de geolocalización a visitas
+    columnas_visitas = [fila[1] for fila in db.execute("PRAGMA table_info(visitas)")]
+    if "region" not in columnas_visitas:
+        db.execute("ALTER TABLE visitas ADD COLUMN region TEXT")
+    if "pais" not in columnas_visitas:
+        db.execute("ALTER TABLE visitas ADD COLUMN pais TEXT")
+    if "pais_codigo" not in columnas_visitas:
+        db.execute("ALTER TABLE visitas ADD COLUMN pais_codigo TEXT")
+    if "latitud" not in columnas_visitas:
+        db.execute("ALTER TABLE visitas ADD COLUMN latitud REAL")
+    if "longitud" not in columnas_visitas:
+        db.execute("ALTER TABLE visitas ADD COLUMN longitud REAL")
     
     db.commit()
     db.close()
@@ -1531,6 +1600,26 @@ def estadisticas():
             LIMIT 10
         """).fetchall()
         
+        # Países de origen de visitas
+        paises_visitas = db.execute("""
+            SELECT pais, pais_codigo, COUNT(DISTINCT session_id) as visitas
+            FROM visitas
+            WHERE pais IS NOT NULL AND fecha >= date('now', '-30 days')
+            GROUP BY pais, pais_codigo
+            ORDER BY visitas DESC
+            LIMIT 10
+        """).fetchall()
+        
+        # Regiones/Estados de origen
+        regiones_visitas = db.execute("""
+            SELECT region, pais, COUNT(DISTINCT session_id) as visitas
+            FROM visitas
+            WHERE region IS NOT NULL AND fecha >= date('now', '-30 days')
+            GROUP BY region, pais
+            ORDER BY visitas DESC
+            LIMIT 10
+        """).fetchall()
+        
         return render_template("estadisticas_admin.html", 
                              comercio=comercio,
                              visitas_por_dia=visitas_por_dia,
@@ -1538,7 +1627,9 @@ def estadisticas():
                              ciudades_activas=ciudades_activas,
                              ofertas_mas_vistas=ofertas_mas_vistas,
                              total_usuarios=total_usuarios,
-                             negocios_activos=negocios_activos)
+                             negocios_activos=negocios_activos,
+                             paises_visitas=paises_visitas,
+                             regiones_visitas=regiones_visitas)
     else:
         # ESTADÍSTICAS DEL NEGOCIO
         comercio_id = session["comercio_id"]
