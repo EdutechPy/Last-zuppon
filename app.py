@@ -506,13 +506,25 @@ def registrar_visita(tipo, recurso_id=None, ciudad=None):
         session_id = obtener_session_id()
         fecha_hoy = hoy()
         
-        # Verificar si ya existe una visita de este tipo hoy con esta sesión
-        existe = db.execute("""
-            SELECT 1 FROM visitas 
-            WHERE session_id = ? AND tipo = ? AND fecha = ? 
-            AND (? IS NULL OR recurso_id = ?)
-            LIMIT 1
-        """, (session_id, tipo, fecha_hoy, recurso_id, recurso_id)).fetchone()
+        # Deduplicación: Solo una visita por tipo+recurso+sesión+día
+        # Esto permite contar visitas a diferentes ofertas del mismo usuario
+        # pero evita contar refreshes de la misma oferta
+        if recurso_id:
+            # Para visitas con recurso específico (ofertas, cupones)
+            existe = db.execute("""
+                SELECT 1 FROM visitas 
+                WHERE session_id = ? AND tipo = ? AND recurso_id = ? AND fecha = ?
+                LIMIT 1
+            """, (session_id, tipo, recurso_id, fecha_hoy)).fetchone()
+        else:
+            # Para visitas genéricas (index, eventos, profesionales)
+            # Permitir múltiples visitas al día a diferentes páginas
+            existe = db.execute("""
+                SELECT 1 FROM visitas 
+                WHERE session_id = ? AND tipo = ? AND fecha = ? 
+                AND recurso_id IS NULL
+                LIMIT 1
+            """, (session_id, tipo, fecha_hoy)).fetchone()
         
         if not existe:
             user_agent = request.headers.get('User-Agent', '')[:200]
