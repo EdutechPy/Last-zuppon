@@ -1,0 +1,71 @@
+═══════════════════════════════════════════════════════════
+🌍 CHECKLIST DE DEPLOY - GEOLOCALIZACIÓN
+═══════════════════════════════════════════════════════════
+
+📦 ARCHIVOS PARA SUBIR AL VPS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[ ] app.py
+[ ] templates/estadisticas_admin.html
+[ ] migrar_geolocalizacion.py
+[ ] deploy_geolocalizacion.sh
+
+🔧 COMANDOS EN TU MÁQUINA LOCAL:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[ ] scp app.py usuario@vps:/app/
+[ ] scp templates/estadisticas_admin.html usuario@vps:/app/templates/
+[ ] scp migrar_geolocalizacion.py usuario@vps:/app/
+[ ] scp deploy_geolocalizacion.sh usuario@vps:/app/
+
+🖥️  COMANDOS EN EL VPS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[ ] ssh usuario@vps
+[ ] cd /app
+[ ] bash deploy_geolocalizacion.sh
+[ ] (esperar a que termine)
+
+✅ VERIFICACIÓN:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[ ] Ir a: https://tu-sitio.com/login
+[ ] Entrar como admin
+[ ] Ir a: https://tu-sitio.com/panel/estadisticas
+[ ] Verificar que aparecen 6 gráficos
+[ ] Ver gráfico "🌍 Países de Origen"
+[ ] Ver gráfico "📌 Regiones/Estados"
+[ ] Abrir consola (F12) y verificar sin errores
+
+🧪 GENERAR DATOS DE PRUEBA:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[ ] Visitar el sitio desde diferentes dispositivos
+[ ] Visitar desde diferentes redes (WiFi, 4G, etc.)
+[ ] Navegar por varias ofertas
+[ ] Esperar 15 minutos
+[ ] Recargar /panel/estadisticas
+[ ] Verificar que aparecen datos en los gráficos
+
+🐛 TROUBLESHOOTING (si algo falla):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[ ] Ver logs: sudo journalctl -u zuppon -f
+[ ] Verificar BD: sqlite3 ofertas.db "PRAGMA table_info(visitas);"
+[ ] Reiniciar: sudo systemctl restart zuppon
+[ ] Verificar consola del navegador (F12)
+
+📝 NOTAS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• El script hace backup automático de la BD
+• Límite API: 1000 requests/día (ipapi.co)
+• IPs locales (127.x) no se geolocalizan
+• Los gráficos estarán vacíos al principio
+• Se necesitan visitas reales para ver datos
+
+═══════════════════════════════════════════════════════════
+✅ DEPLOY COMPLETADO EXITOSAMENTE
+═══════════════════════════════════════════════════════════
+
+Fecha: ___/___/______
+Hora: ___:___
+Ejecutado por: _________________
+
+Notas adicionales:
+_____________________________________________________
+_____________________________________________________
+_____________________________________________________
